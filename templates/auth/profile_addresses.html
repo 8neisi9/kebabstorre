@@ -1,0 +1,499 @@
+{% extends "base.html" %}
+
+{% block title %}Мои адреса - Shoe35{% endblock %}
+
+{% block content %}
+<div class="profile-container">
+    <!-- Навигация по вкладкам -->
+    <div class="profile-tabs">
+        <a href="{{ url_for('profile', tab='profile') }}" class="profile-tab">
+            <i class="fas fa-user"></i> Профиль
+        </a>
+        <a href="{{ url_for('profile', tab='orders') }}" class="profile-tab">
+            <i class="fas fa-shopping-bag"></i> Заказы
+        </a>
+        <a href="{{ url_for('profile', tab='addresses') }}" class="profile-tab active">
+            <i class="fas fa-map-marker-alt"></i> Адреса
+        </a>
+        <a href="{{ url_for('profile', tab='support') }}" class="profile-tab">
+            <i class="fas fa-headset"></i> Обращения
+        </a>
+    </div>
+    
+    <!-- Содержимое вкладки Адреса -->
+    <div class="profile-content">
+        <div class="profile-header">
+            <h1><i class="fas fa-map-marker-alt"></i> Мои адреса</h1>
+            <p class="profile-subtitle">Управляйте адресами доставки</p>
+        </div>
+        
+        <!-- Список адресов -->
+        {% if addresses %}
+        <div class="addresses-grid">
+            {% for address in addresses %}
+            <div class="address-card {% if address.is_default %}default-address{% endif %}">
+                <div class="address-header">
+                    <h3>
+                        {{ address.title }}
+                        {% if address.is_default %}
+                        <span class="default-badge">Основной</span>
+                        {% endif %}
+                    </h3>
+                    <div class="address-actions">
+                        <button class="btn-icon edit-address" data-id="{{ address.id }}">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <a href="{{ url_for('delete_address', address_id=address.id) }}" 
+                           class="btn-icon delete-address"
+                           onclick="return confirm('Удалить этот адрес?')">
+                            <i class="fas fa-trash"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="address-info">
+                    <p><strong>{{ address.full_name }}</strong></p>
+                    <p>{{ address.phone }}</p>
+                    <p>
+                        {{ address.country }}, {{ address.city }}<br>
+                        {{ address.street }}, д. {{ address.house }}
+                        {% if address.apartment %}, кв. {{ address.apartment }}{% endif %}
+                    </p>
+                    {% if address.postal_code %}
+                    <p>Индекс: {{ address.postal_code }}</p>
+                    {% endif %}
+                </div>
+                
+                {% if address.latitude and address.longitude %}
+                <div class="address-map-preview">
+                    <div id="map-preview-{{ address.id }}" class="mini-map"></div>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-map-marker-alt" style="font-size: 48px; color: #ddd; margin-bottom: 20px;"></i>
+            <h3 style="color: #333; margin-bottom: 10px;">Адресов пока нет</h3>
+            <p style="color: #666; margin-bottom: 25px;">Добавьте адрес для удобства оформления заказов</p>
+        </div>
+        {% endif %}
+        
+        <!-- Кнопка добавления адреса -->
+        <div class="add-address-section">
+            <button class="btn" onclick="showAddressForm()">
+                <i class="fas fa-plus"></i> Добавить новый адрес
+            </button>
+        </div>
+        
+        <!-- Форма добавления/редактирования адреса (скрыта по умолчанию) -->
+        <div id="address-form-container" style="display: none;">
+            <div class="form-section">
+                <h3><i class="fas fa-map-marker-alt"></i> Новый адрес</h3>
+                
+                <form method="POST" action="{{ url_for('save_address') }}" id="address-form">
+                    <input type="hidden" id="address_id" name="address_id" value="">
+                    <input type="hidden" id="latitude" name="latitude" value="">
+                    <input type="hidden" id="longitude" name="longitude" value="">
+                    
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="title">Название адреса:</label>
+                            <select id="title" name="title" class="form-control" required>
+                                <option value="Дом">Дом</option>
+                                <option value="Работа">Работа</option>
+                                <option value="Родители">Родители</option>
+                                <option value="Другое">Другое</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="full_name">ФИО:</label>
+                            <input type="text" id="full_name" name="full_name" 
+                                   class="form-control" required 
+                                   placeholder="Иванов Иван Иванович">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="phone">Телефон:</label>
+                        <input type="tel" id="phone" name="phone" 
+                               class="form-control" required 
+                               placeholder="+7 (999) 123-45-67">
+                    </div>
+                    
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="country">Страна:</label>
+                            <input type="text" id="country" name="country" 
+                                   class="form-control" value="Россия" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="city">Город:</label>
+                            <input type="text" id="city" name="city" 
+                                   class="form-control" required 
+                                   placeholder="Москва">
+                        </div>
+                    </div>
+                    
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="street">Улица:</label>
+                            <input type="text" id="street" name="street" 
+                                   class="form-control" required 
+                                   placeholder="ул. Примерная">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="house">Дом:</label>
+                            <input type="text" id="house" name="house" 
+                                   class="form-control" required 
+                                   placeholder="123">
+                        </div>
+                    </div>
+                    
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="apartment">Квартира/Офис:</label>
+                            <input type="text" id="apartment" name="apartment" 
+                                   class="form-control" placeholder="45">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="postal_code">Почтовый индекс:</label>
+                            <input type="text" id="postal_code" name="postal_code" 
+                                   class="form-control" placeholder="123456">
+                        </div>
+                    </div>
+                    
+                    <!-- Карта для выбора адреса -->
+                    <div class="form-group">
+                        <label>Выберите адрес на карте:</label>
+                        <div id="map" style="height: 300px; border-radius: 6px; border: 1px solid #ddd;"></div>
+                        <p class="form-text">Кликните на карте, чтобы установить метку</p>
+                    </div>
+                    
+                    <div class="form-group form-check">
+                        <input type="checkbox" id="is_default" name="is_default" class="form-check-input">
+                        <label for="is_default" class="form-check-label">
+                            Сделать основным адресом доставки
+                        </label>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="submit" class="btn">
+                            <i class="fas fa-save"></i> Сохранить адрес
+                        </button>
+                        <button type="button" class="btn btn-view" onclick="hideAddressForm()">
+                            Отмена
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Подключаем Яндекс.Карты -->
+<script src="https://api-maps.yandex.ru/2.1/?lang=ru_RU&apikey=ваш_ключ_апи" type="text/javascript"></script>
+
+<style>
+/* Стили для адресов */
+.addresses-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.address-card {
+    background: #fff;
+    border-radius: 8px;
+    border: 1px solid #e0e0e0;
+    padding: 20px;
+    transition: all 0.3s;
+    position: relative;
+}
+
+.address-card:hover {
+    box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+    transform: translateY(-2px);
+}
+
+.address-card.default-address {
+    border: 2px solid #000;
+    background: #f9f9f9;
+}
+
+.address-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.address-header h3 {
+    color: #333;
+    font-size: 16px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.default-badge {
+    background: #27ae60;
+    color: white;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.address-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-icon {
+    background: none;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #666;
+    transition: all 0.3s;
+}
+
+.btn-icon:hover {
+    background: #f5f5f5;
+    border-color: #000;
+    color: #000;
+}
+
+.delete-address {
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.address-info {
+    font-size: 13px;
+    color: #666;
+    line-height: 1.5;
+}
+
+.address-info p {
+    margin: 5px 0;
+}
+
+.address-info strong {
+    color: #333;
+}
+
+.address-map-preview {
+    margin-top: 15px;
+}
+
+.mini-map {
+    height: 120px;
+    border-radius: 6px;
+    border: 1px solid #ddd;
+}
+
+.add-address-section {
+    text-align: center;
+    margin: 30px 0;
+    padding: 25px;
+    background: #f9f9f9;
+    border-radius: 8px;
+    border: 1px dashed #ddd;
+}
+
+.form-section {
+    background: #fff;
+    border-radius: 8px;
+    border: 1px solid #e0e0e0;
+    padding: 25px;
+    margin-top: 20px;
+}
+
+.form-section h3 {
+    color: #333;
+    font-size: 18px;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.form-section h3 i {
+    margin-right: 10px;
+    color: #000;
+}
+
+@media (max-width: 768px) {
+    .addresses-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .form-section {
+        padding: 20px;
+    }
+}
+</style>
+
+<script>
+// Переменные для карты
+let map, placemark;
+
+// Показать форму адреса
+function showAddressForm() {
+    document.getElementById('address-form-container').style.display = 'block';
+    document.querySelector('.add-address-section').style.display = 'none';
+    
+    // Инициализируем карту, если еще не инициализирована
+    if (typeof ymaps !== 'undefined') {
+        initMap();
+    } else {
+        setTimeout(initMap, 1000);
+    }
+}
+
+// Скрыть форму адреса
+function hideAddressForm() {
+    document.getElementById('address-form-container').style.display = 'none';
+    document.querySelector('.add-address-section').style.display = 'block';
+    resetAddressForm();
+}
+
+// Сброс формы адреса
+function resetAddressForm() {
+    document.getElementById('address-form').reset();
+    document.getElementById('address_id').value = '';
+    document.getElementById('latitude').value = '';
+    document.getElementById('longitude').value = '';
+    
+    if (placemark) {
+        map.geoObjects.remove(placemark);
+        placemark = null;
+    }
+}
+
+// Инициализация карты
+function initMap() {
+    ymaps.ready(function() {
+        map = new ymaps.Map('map', {
+            center: [55.76, 37.64], // Москва
+            zoom: 10
+        });
+        
+        // Обработчик клика по карте
+        map.events.add('click', function (e) {
+            var coords = e.get('coords');
+            
+            // Устанавливаем координаты в скрытые поля
+            document.getElementById('latitude').value = coords[0].toPrecision(6);
+            document.getElementById('longitude').value = coords[1].toPrecision(6);
+            
+            // Если метка уже есть — удаляем ее
+            if (placemark) {
+                map.geoObjects.remove(placemark);
+            }
+            
+            // Создаем метку
+            placemark = new ymaps.Placemark(coords, {
+                balloonContent: 'Выбранный адрес'
+            }, {
+                preset: 'islands#icon',
+                iconColor: '#000'
+            });
+            
+            map.geoObjects.add(placemark);
+            
+            // Получаем адрес по координатам
+            ymaps.geocode(coords).then(function (res) {
+                var firstGeoObject = res.geoObjects.get(0);
+                var address = firstGeoObject.getAddressLine();
+                
+                // Разбираем адрес
+                var addressParts = address.split(', ');
+                if (addressParts.length >= 3) {
+                    // Пытаемся определить улицу и дом
+                    for (var i = 0; i < addressParts.length; i++) {
+                        var part = addressParts[i];
+                        
+                        // Город
+                        if (i === 0) {
+                            document.getElementById('city').value = part;
+                        }
+                        
+                        // Улица (обычно второй или третий элемент)
+                        if (part.includes('ул') || part.includes('просп') || 
+                            part.includes('проезд') || part.includes('бульвар')) {
+                            document.getElementById('street').value = part;
+                        }
+                        
+                        // Дом (обычно содержит цифры)
+                        if (/\d/.test(part) && !document.getElementById('house').value) {
+                            document.getElementById('house').value = part.replace(/\D/g, '');
+                        }
+                    }
+                }
+            });
+        });
+    });
+}
+
+// Редактирование адреса
+document.querySelectorAll('.edit-address').forEach(button => {
+    button.addEventListener('click', function() {
+        const addressId = this.getAttribute('data-id');
+        
+        // Здесь должна быть AJAX-загрузка данных адреса
+        // Для примера просто покажем форму
+        showAddressForm();
+        
+        // В реальном приложении здесь будет загрузка данных адреса через AJAX
+        // и заполнение формы
+        alert('Редактирование адреса (в разработке)');
+    });
+});
+
+// Инициализация карт для превью
+if (typeof ymaps !== 'undefined') {
+    ymaps.ready(function() {
+        document.querySelectorAll('.mini-map').forEach((mapEl, index) => {
+            const addressId = mapEl.id.replace('map-preview-', '');
+            const addressCard = mapEl.closest('.address-card');
+            
+            // Здесь должны быть координаты адреса из data-атрибутов
+            const lat = 55.76; // Заменить на реальные координаты
+            const lon = 37.64; // Заменить на реальные координаты
+            
+            if (lat && lon) {
+                const mapPreview = new ymaps.Map(mapEl.id, {
+                    center: [lat, lon],
+                    zoom: 15,
+                    controls: []
+                });
+                
+                new ymaps.Placemark([lat, lon], {}, {
+                    preset: 'islands#dotIcon',
+                    iconColor: '#000'
+                }).addTo(mapPreview);
+            }
+        });
+    });
+}
+</script>
+{% endblock %}

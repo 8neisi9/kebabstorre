@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.name }} - Shoe35{% endblock %}
+
+{% block content %}
+<div class="product-detail-container">
+    <div class="product-images">
+        {% if images %}
+        <img src="{{ images[0] }}" alt="{{ product.name }}" class="main-product-image" id="mainImage">
+
+        <div class="product-thumbnails">
+            {% for image in images %}
+            <img src="{{ image }}" alt="{{ product.name }} - фото {{ loop.index }}"
+                 class="thumbnail {% if loop.first %}active{% endif %}"
+                 onclick="changeImage(this, '{{ image }}')">
+            {% endfor %}
+        </div>
+        {% else %}
+        <img src="{{ product.main_image }}" alt="{{ product.name }}" class="main-product-image">
+        {% endif %}
+    </div>
+
+    <div>
+        <div class="product-detail-info">
+            <h1 class="product-detail-title">{{ product.name }}</h1>
+            <div class="product-price product-detail-price">{{ product.price }} ₽</div>
+
+            <p class="product-detail-description">{{ product.description }}</p>
+
+            <!-- ИСПРАВЛЕННАЯ ФОРМА ДОБАВЛЕНИЯ В КОРЗИНУ -->
+            <form method="POST" action="{{ url_for('add_to_cart') }}" id="addToCartForm">
+                <input type="hidden" name="product_id" value="{{ product.id }}">
+
+                <div class="size-selector">
+                    <div class="size-label">Выберите размер:</div>
+                    <div class="size-options" id="sizeOptions">
+                        {% for size in sizes %}
+                        <div class="size-option" data-size="{{ size }}"
+                             onclick="selectSize('{{ size }}')">
+                            {{ size }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <input type="hidden" name="size" id="selectedSize" required>
+                </div>
+
+                <div class="quantity-selector">
+                    <div class="quantity-label">Количество:</div>
+                    <div class="quantity-controls">
+                        <button type="button" class="quantity-btn" onclick="changeQuantity(-1)">-</button>
+                        <input type="number" name="quantity" value="1" min="1" max="10"
+                               class="quantity-input" id="quantityInput" readonly>
+                        <button type="button" class="quantity-btn" onclick="changeQuantity(1)">+</button>
+                    </div>
+                </div>
+
+                {% if current_user.is_authenticated %}
+                    {% if product.available %}
+                    <button type="submit" class="btn btn-add-to-cart" id="addToCartBtn">
+                        <i class="fas fa-shopping-cart"></i> Добавить в корзину
+                    </button>
+                    {% else %}
+                    <button type="button" class="btn" disabled>
+                        Нет в наличии
+                    </button>
+                    {% endif %}
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn btn-add-to-cart">
+                        <i class="fas fa-sign-in-alt"></i> Войдите, чтобы купить
+                    </a>
+                {% endif %}
+            </form>
+
+            <table class="specs-table">
+                <tr>
+                    <td>Бренд:</td>
+                    <td>{{ product.brand }}</td>
+                </tr>
+                <tr>
+                    <td>Категория:</td>
+                    <td>
+                        {% if product.category == 'sneakers' %}Кроссовки
+                        {% elif product.category == 'boots' %}Ботинки
+                        {% elif product.category == 'formal' %}Туфли
+                        {% elif product.category == 'casual' %}Повседневная
+                        {% elif product.category == 'sports' %}Спортивная
+                        {% else %}{{ product.category }}
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <td>Доступные размеры:</td>
+                    <td>{{ product.available_sizes.replace(',', ', ') }}</td>
+                </tr>
+                <tr>
+                    <td>Цвет:</td>
+                    <td>{{ product.color }}</td>
+                </tr>
+                <tr>
+                    <td>Материал:</td>
+                    <td>{{ product.material }}</td>
+                </tr>
+                <tr>
+                    <td>Наличие:</td>
+                    <td>
+                        {% if product.available %}
+                            <span style="color: #27ae60; font-weight: bold;">В наличии</span>
+                        {% else %}
+                            <span style="color: #e74c3c; font-weight: bold;">Нет в наличии</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            </table>
+
+            <a href="{{ url_for('index') }}" class="btn btn-view" style="margin-top: 20px;">
+                <i class="fas fa-arrow-left"></i> Вернуться к покупкам
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+// Функция для выбора размера
+function selectSize(size) {
+    // Убираем выделение у всех размеров
+    document.querySelectorAll('.size-option').forEach(function(element) {
+        element.classList.remove('selected');
+    });
+
+    // Выделяем выбранный размер
+    const selectedElement = document.querySelector(`.size-option[data-size="${size}"]`);
+    if (selectedElement) {
+        selectedElement.classList.add('selected');
+        document.getElementById('selectedSize').value = size;
+        document.getElementById('addToCartBtn').disabled = false;
+    }
+}
+
+// Инициализация - выбираем первый доступный размер
+document.addEventListener('DOMContentLoaded', function() {
+    const firstSize = document.querySelector('.size-option');
+    if (firstSize) {
+        const size = firstSize.getAttribute('data-size');
+        selectSize(size);
+    }
+});
+
+// Функции для работы с изображениями и количеством
+function changeImage(thumbnail, imageUrl) {
+    document.getElementById('mainImage').src = imageUrl;
+    document.querySelectorAll('.thumbnail').forEach(function(img) {
+        img.classList.remove('active');
+    });
+    thumbnail.classList.add('active');
+}
+
+function changeQuantity(change) {
+    const input = document.getElementById('quantityInput');
+    let value = parseInt(input.value) + change;
+
+    if (value < 1) value = 1;
+    if (value > 10) value = 10;
+
+    input.value = value;
+}
+
+// Проверка формы перед отправкой
+document.getElementById('addToCartForm').addEventListener('submit', function(e) {
+    const selectedSize = document.getElementById('selectedSize').value;
+    if (!selectedSize) {
+        e.preventDefault();
+        alert('Пожалуйста, выберите размер');
+        return false;
+    }
+});
+</script>
+
+<style>
+.size-option {
+    cursor: pointer;
+    user-select: none;
+}
+
+.size-option.selected {
+    background: #000;
+    color: #fff;
+    border-color: #000;
+}
+
+#addToCartBtn:disabled {
+    background: #999;
+    cursor: not-allowed;
+}
+
+.quantity-input {
+    pointer-events: none; /* Делаем поле только для чтения */
+}
+
+.thumbnail:hover {
+    transform: scale(1.05);
+    border-color: #000;
+}
+</style>
+{% endblock %}

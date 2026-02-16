@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+
+{% block title %}Обращения - Админ панель - Shoe35{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <div class="admin-header">
+        <h1><i class="fas fa-headset"></i> Обращения в поддержку</h1>
+        
+        <!-- Фильтры по статусу -->
+        <div class="support-filters">
+            <a href="{{ url_for('admin_support', status='all') }}" 
+               class="filter-btn {% if status == 'all' %}active{% endif %}">
+                Все
+            </a>
+            <a href="{{ url_for('admin_support', status='open') }}" 
+               class="filter-btn {% if status == 'open' %}active{% endif %}">
+                Открытые
+            </a>
+            <a href="{{ url_for('admin_support', status='in_progress') }}" 
+               class="filter-btn {% if status == 'in_progress' %}active{% endif %}">
+                В работе
+            </a>
+            <a href="{{ url_for('admin_support', status='resolved') }}" 
+               class="filter-btn {% if status == 'resolved' %}active{% endif %}">
+                Решённые
+            </a>
+            <a href="{{ url_for('admin_support', status='closed') }}" 
+               class="filter-btn {% if status == 'closed' %}active{% endif %}">
+                Закрытые
+            </a>
+        </div>
+    </div>
+    
+    {% if tickets %}
+    <div class="admin-table-container">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Номер</th>
+                    <th>Пользователь</th>
+                    <th>Тема</th>
+                    <th>Тип</th>
+                    <th>Статус</th>
+                    <th>Дата создания</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ticket in tickets %}
+                <tr class="ticket-row status-{{ ticket.status }}">
+                    <td>{{ ticket.ticket_number }}</td>
+                    <td>
+                        <strong>{{ ticket.user.username }}</strong><br>
+                        <small>{{ ticket.user.email }}</small>
+                    </td>
+                    <td>
+                        <strong>{{ ticket.subject }}</strong><br>
+                        <small>{{ ticket.message[:50] }}...</small>
+                    </td>
+                    <td>
+                        <span class="type-badge type-{{ ticket.ticket_type }}">
+                            {% if ticket.ticket_type == 'complaint' %}
+                            Жалоба
+                            {% elif ticket.ticket_type == 'gratitude' %}
+                            Благодарность
+                            {% elif ticket.ticket_type == 'suggestion' %}
+                            Предложение
+                            {% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="status-badge status-{{ ticket.status }}">
+                            {% if ticket.status == 'open' %}
+                            Открыто
+                            {% elif ticket.status == 'in_progress' %}
+                            В работе
+                            {% elif ticket.status == 'resolved' %}
+                            Решено
+                            {% elif ticket.status == 'closed' %}
+                            Закрыто
+                            {% endif %}
+                        </span>
+                    </td>
+                    <td>{{ ticket.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                    <td>
+                        <div class="admin-actions">
+                            <a href="{{ url_for('admin_ticket_detail', ticket_id=ticket.id) }}" 
+                               class="btn" style="padding: 6px 10px; font-size: 11px;">
+                                <i class="fas fa-eye"></i> Просмотр
+                            </a>
+                            
+                            <div class="status-actions">
+                                <a href="{{ url_for('change_ticket_status', ticket_id=ticket.id, status='in_progress') }}" 
+                                   class="status-btn in-progress" title="В работу">
+                                    <i class="fas fa-cogs"></i>
+                                </a>
+                                <a href="{{ url_for('change_ticket_status', ticket_id=ticket.id, status='resolved') }}" 
+                                   class="status-btn resolved" title="Решено">
+                                    <i class="fas fa-check"></i>
+                                </a>
+                                <a href="{{ url_for('change_ticket_status', ticket_id=ticket.id, status='closed') }}" 
+                                   class="status-btn closed" title="Закрыть">
+                                    <i class="fas fa-times"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Статистика -->
+    <div class="support-stats">
+        <div class="stat-card">
+            <h3>Всего обращений</h3>
+            <div class="stat-number">{{ tickets|length }}</div>
+        </div>
+        <div class="stat-card">
+            <h3>Открытые</h3>
+            <div class="stat-number">
+                {{ tickets|selectattr('status', 'equalto', 'open')|list|length }}
+            </div>
+        </div>
+        <div class="stat-card">
+            <h3>В работе</h3>
+            <div class="stat-number">
+                {{ tickets|selectattr('status', 'equalto', 'in_progress')|list|length }}
+            </div>
+        </div>
+        <div class="stat-card">
+            <h3>Решённые</h3>
+            <div class="stat-number">
+                {{ tickets|selectattr('status', 'equalto', 'resolved')|list|length }}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-comments" style="font-size: 48px; color: #ddd; margin-bottom: 20px;"></i>
+        <h3 style="color: #333; margin-bottom: 10px;">Обращений нет</h3>
+        <p style="color: #666; margin-bottom: 25px;">Пока нет обращений в поддержку</p>
+    </div>
+    {% endif %}
+    
+    <div class="admin-back">
+        <a href="{{ url_for('admin_panel') }}" class="btn btn-view">
+            <i class="fas fa-arrow-left"></i> Вернуться в админ-панель
+        </a>
+    </div>
+</div>
+
+<style>
+/* Стили для админ-панели поддержки */
+.admin-container {
+    background: #fff;
+    border-radius: 8px;
+    padding: 25px;
+    border: 1px solid #e0e0e0;
+}
+
+.admin-header {
+    margin-bottom: 25px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.admin-header h1 {
+    color: #333;
+    font-size: 22px;
+    margin-bottom: 15px;
+}
+
+.admin-header h1 i {
+    margin-right: 10px;
+    color: #000;
+}
+
+.support-filters {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.filter-btn {
+    padding: 8px 16px;
+    background: #f5f5f5;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    color: #666;
+    text-decoration: none;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    transition: all 0.3s;
+}
+
+.filter-btn:hover {
+    background: #e0e0e0;
+    color: #333;
+}
+
+.filter-btn.active {
+    background: #000;
+    color: #fff;
+    border-color: #000;
+}
+
+/* Таблица обращений */
+.ticket-row.status-open {
+    background: #e8f4fd;
+}
+
+.ticket-row.status-in_progress {
+    background: #fef7e0;
+}
+
+.ticket-row.status-resolved {
+    background: #e8f7ee;
+}
+
+.ticket-row.status-closed {
+    background: #f5f5f5;
+}
+
+.type-badge {
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: bold;
+    text-transform: uppercase;
+    display: inline-block;
+}
+
+.type-complaint {
+    background: #e74c3c;
+    color: white;
+}
+
+.type-gratitude {
+    background: #27ae60;
+    color: white;
+}
+
+.type-suggestion {
+    background: #3498db;
+    color: white;
+}
+
+.status-actions {
+    display: flex;
+    gap: 5px;
+    margin-top: 5px;
+}
+
+.status-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    color: white;
+    font-size: 12px;
+    transition: transform 0.3s;
+}
+
+.status-btn:hover {
+    transform: scale(1.1);
+}
+
+.status-btn.in-progress {
+    background: #f39c12;
+}
+
+.status-btn.resolved {
+    background: #27ae60;
+}
+
+.status-btn.closed {
+    background: #95a5a6;
+}
+
+/* Статистика */
+.support-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin: 30px 0;
+}
+
+.stat-card {
+    background: #f9f9f9;
+    border-radius: 8px;
+    padding: 20px;
+    text-align: center;
+    border: 1px solid #e0e0e0;
+}
+
+.stat-card h3 {
+    color: #666;
+    font-size: 14px;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+}
+
+.stat-number {
+    font-size: 32px;
+    font-weight: bold;
+    color: #000;
+    font-family: 'Courier New', monospace;
+}
+
+.admin-back {
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid #e0e0e0;
+}
+
+@media (max-width: 768px) {
+    .admin-container {
+        padding: 15px;
+    }
+    
+    .support-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .support-filters {
+        flex-wrap: wrap;
+    }
+    
+    .filter-btn {
+        padding: 6px 12px;
+        font-size: 11px;
+    }
+}
+</style>
+{% endblock %}
